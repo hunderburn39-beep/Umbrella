@@ -1,4 +1,4 @@
-REACTOR RUSH V5.2 — PROJETO GODOT
+REACTOR RUSH V5.3 — PROJETO GODOT
 =================================
 
 1. Instala o Godot 4.3 (ou mais recente), versão "Standard" (não a .NET): https://godotengine.org/download

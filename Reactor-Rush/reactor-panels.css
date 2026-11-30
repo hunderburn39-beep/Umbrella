@@ -123,3 +123,7 @@ html.rr-skin:not(.rr33) .app .cell{background-size:contain}
  .rq-bg *,.rq-bg:after,.rr-tubes .tube:before,.rr-tubes .tube:after,.rq-core:before,.rq-core:after,.rq-portal:before,.rq-portal:after,
  .rr-fbar i,.rr-fbar i:after,.rq-pod *,.rq-fl-orb,.rr-tubes .tube.on .rq-arc,.rr-tubes .tube.on .rq-arc polyline{animation:none!important}
 }
+
+/* paytable icons with the board artwork */
+td.pt-sym.rq-has-orb svg{display:none}
+.rq-pt-orb{display:inline-block;width:2.6em;height:2.6em;vertical-align:middle;background:center/contain no-repeat}

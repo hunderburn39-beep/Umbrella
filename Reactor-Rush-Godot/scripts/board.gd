@@ -14,6 +14,7 @@ var turbo := false
 var _plate := StyleBoxFlat.new()
 var _plate_hi := StyleBoxFlat.new()
 var _lit := {}
+var blocks := {}   # block id -> BlockFx (2x2 / 3x3 giant wilds)
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func set_area(r: Rect2) -> void:
 	for i in N * N:
 		tiles[i].position = center_of(i)
 		tiles[i].scale = b
+	_sync_blocks(cur)
 	queue_redraw()
 
 
@@ -66,6 +68,9 @@ func speed() -> float:
 func _apply(sp: Sprite2D, sym: String) -> void:
 	if sym == "":
 		sp.visible = false
+		return
+	if sym.contains("#"):
+		sp.visible = false   # part of a giant block, drawn by BlockFx
 		return
 	sp.visible = true
 	var col := Color(1, 1, 1, 1)
@@ -111,6 +116,7 @@ func show_grid(grid: Array, drop: bool) -> void:
 			tw.tween_property(sp, "position", target, 0.42 * speed()).set_delay((col * 0.035 + (N - 1 - row) * 0.03) * speed()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		else:
 			sp.position = target
+	_sync_blocks(cur)
 	if tw != null:
 		await tw.finished
 
@@ -125,7 +131,14 @@ func highlight(cells: Array) -> void:
 	var b := base_scale()
 	var d := 0.15 * speed()
 	var tw := create_tween().set_parallel(true)
+	var pulsed := {}
 	for c in cells:
+		var bid := _block_id(str(cur[int(c)]))
+		if bid >= 0 and blocks.has(bid) and not pulsed.has(bid):
+			pulsed[bid] = true
+			var bx: BlockFx = blocks[bid]
+			tw.tween_property(bx, "scale", Vector2.ONE * 1.08, d * 2.0)
+			tw.tween_property(bx, "scale", Vector2.ONE, d * 2.0).set_delay(d * 2.0)
 		var sp := tiles[int(c)]
 		tw.tween_property(sp, "scale", b * 1.16, d)
 		tw.tween_property(sp, "scale", b, d).set_delay(d)
@@ -148,6 +161,7 @@ func remove(cells: Array) -> void:
 		var i := int(c)
 		cur[i] = ""
 		tiles[i].visible = false
+	_sync_blocks(cur)
 	_lit = {}
 	queue_redraw()
 
@@ -211,10 +225,61 @@ func settle(grid: Array, removed: Dictionary) -> void:
 		if sym != cur[i]:
 			cur[i] = sym
 			_apply(tiles[i], sym)
+	_sync_blocks(cur)
 	if tw != null:
 		await tw.finished
 	else:
 		await get_tree().process_frame
+
+
+func _block_id(sym: String) -> int:
+	var k := sym.find("#")
+	return int(sym.substr(k + 1)) if k >= 0 else -1
+
+
+## Giant wilds: one BlockFx per block id. New blocks pop in, vanished ones burst (Gargantoon split 3x3 -> 2x2 -> 1x1).
+func _sync_blocks(grid: Array) -> void:
+	var groups := {}
+	for i in N * N:
+		var sym := str(grid[i]) if grid[i] != null else ""
+		var bid := _block_id(sym)
+		if bid < 0:
+			continue
+		if not groups.has(bid):
+			groups[bid] = {"kind": sym.substr(0, 1), "r0": N, "c0": N, "r1": -1, "c1": -1}
+		var g: Dictionary = groups[bid]
+		var row := int(i / N)
+		var col := i % N
+		g["r0"] = mini(g["r0"], row)
+		g["c0"] = mini(g["c0"], col)
+		g["r1"] = maxi(g["r1"], row)
+		g["c1"] = maxi(g["c1"], col)
+	for bid in blocks.keys():
+		if not groups.has(bid):
+			var old: BlockFx = blocks[bid]
+			blocks.erase(bid)
+			_burst(old.position, "t0")
+			var tw := create_tween().set_parallel(true)
+			tw.tween_property(old, "scale", Vector2.ONE * 1.35, 0.28 * speed())
+			tw.tween_property(old, "modulate:a", 0.0, 0.28 * speed())
+			tw.chain().tween_callback(old.queue_free)
+	for bid in groups.keys():
+		var g: Dictionary = groups[bid]
+		var tl := Vector2(int(g["c0"]) * cell.x, int(g["r0"]) * cell.y)
+		var sz := Vector2((int(g["c1"]) - int(g["c0"]) + 1) * cell.x, (int(g["r1"]) - int(g["r0"]) + 1) * cell.y)
+		if blocks.has(bid):
+			var bx: BlockFx = blocks[bid]
+			bx.position = tl + sz * 0.5
+			bx.setup(str(g["kind"]), sz, textures["wild"])
+			continue
+		var nb := BlockFx.new()
+		add_child(nb)
+		nb.setup(str(g["kind"]), sz, textures["wild"])
+		nb.position = tl + sz * 0.5
+		nb.scale = Vector2.ONE * 0.25
+		blocks[bid] = nb
+		var tw2 := create_tween()
+		tw2.tween_property(nb, "scale", Vector2.ONE, 0.35 * speed()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func bolt(a: int, b: int) -> void:

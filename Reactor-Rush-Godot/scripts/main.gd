@@ -1,5 +1,5 @@
 extends Node2D
-## Reactor Rush V5.2 — Godot graphics (Reactoonz 2 rules). Layout matches the HTML version over the same approved artwork.
+## Reactor Rush V5.3 — Godot graphics (Reactoonz 2 rules). Layout matches the HTML version over the same approved artwork.
 ## Free Play only: virtual credits. Independent rounds; rules and maths come from engine.js.
 
 const LAND := Vector2(1920, 1080)
@@ -14,6 +14,16 @@ const L := {
 	"spin": [83.67, 78.43, 11.25, 20.0], "info": [2.08, 87.08, 5.1, 9.07], "sound": [7.6, 87.08, 5.1, 9.07], "menu": [13.2, 87.08, 5.1, 9.07],
 	"minus": [46.98, 88.7, 3.7, 6.57], "plus": [59.22, 88.7, 3.7, 6.57], "turbo": [64.0, 87.1, 8.5, 8.6], "auto": [73.4, 87.1, 8.4, 8.6],
 }
+# custom horizontal background (HTML option "V3.3"): same layout as Reactor-Rush/index.html .rr33
+const L33 := {
+	"arena": [31.85, 12.05, 32.65, 58.04], "p1": [68.5, 12.0, 28.0, 25.5], "p2": [68.5, 54.0, 28.0, 20.5],
+	"version": [10.05, 29.45, 13.05, 3.0], "balance": [18.6, 90.9, 12.6, 4.0], "lastwin": [33.6, 90.9, 11.2, 4.0], "bet": [50.1, 90.8, 8.1, 4.0],
+	"message": [33.0, 74.5, 30.55, 3.4], "topup": [7.55, 7.25, 18.8, 2.8],
+	"spin": [84.75, 81.0, 11.5, 19.0], "info": [2.0, 87.0, 4.5, 9.4], "sound": [7.2, 87.0, 4.5, 9.4], "menu": [12.4, 87.0, 4.5, 9.4],
+	"minus": [47.0, 88.0, 3.4, 7.5], "plus": [59.3, 88.0, 3.2, 7.5], "turbo": [63.6, 87.1, 9.6, 8.6], "auto": [74.0, 87.1, 9.6, 8.6],
+}
+# Austrian published Reactoonz 2 paytable (same as engine.js PAYTABLE); row k is shown with the image t(7-k)
+const PAYTABLE := [[1, 2, 3, 5, 8, 20, 50, 500], [0.8, 1, 2, 3, 4, 10, 20, 200], [0.6, 0.8, 1, 2, 3, 5, 10, 100], [0.5, 0.7, 1, 1.5, 2, 3, 6, 60], [0.15, 0.2, 0.4, 0.6, 0.8, 1, 3, 10], [0.15, 0.2, 0.4, 0.6, 0.8, 1, 3, 10], [0.1, 0.15, 0.2, 0.3, 0.6, 0.8, 1, 3], [0.1, 0.15, 0.2, 0.3, 0.6, 0.8, 1, 3]]
 const P := {
 	"arena": [14.1, 35.6, 71.9, 37.7], "p1": [9.0, 16.9, 82.0, 7.5], "p2": [9.0, 24.4, 82.0, 10.4],
 	"version": [43.5, 14.5, 13.1, 2.1], "balance": [10.2, 80.1, 17.6, 2.45], "lastwin": [75.5, 80.1, 15.7, 2.45], "bet": [42.1, 79.8, 16.0, 2.5],
@@ -55,6 +65,13 @@ var spins := 0
 var hits := [0, 0, 0, 0]
 var last_res := {}
 var js_cb = null
+var js_skin_cb = null
+var js_music_cb = null
+var custom_tex: Texture2D = null
+var info_buttons := {}
+var test_mode := false
+var max_blocks := 0
+var js_info_cb = null
 
 
 func _ready() -> void:
@@ -73,7 +90,7 @@ func _ready() -> void:
 	add_child(sfx)
 	for k in ["version", "balance", "lastwin", "bet"]:
 		_make_plate(k)
-	labels["version"].text = "V5.2 • FREE PLAY"
+	labels["version"].text = "V5.3 • FREE PLAY"
 	msg = _label(Color("fff4c2"))
 	stage.add_child(msg)
 	win_label = _label(Color("ffe27a"))
@@ -95,6 +112,9 @@ func _ready() -> void:
 	fpanel.set_symbol(board.textures["t0"])
 	board.show_grid(bridge.random_grid(), true)
 	_message("Liga 5 ou mais criaturas iguais!" if ok else "PRÉ-VISUALIZAÇÃO SEM MOTOR — abre a versão Web para jogar")
+	if ok and str(JavaScriptBridge.eval("window.RRG.testMode()", true)) == "yes":
+		test_mode = true
+		labels["version"].text = "MODO DE TESTE"
 	_update_hud()
 	_expose_js()
 
@@ -105,7 +125,9 @@ func _r(p: Array) -> Rect2:
 
 
 func _lay() -> Dictionary:
-	return P if portrait else L
+	if portrait:
+		return P
+	return L33 if custom_tex != null else L
 
 
 func _relayout() -> void:
@@ -118,7 +140,7 @@ func _relayout() -> void:
 	var s := minf(vp.x / design.x, vp.y / design.y)
 	stage.scale = Vector2(s, s)
 	stage.position = (vp - design * s) * 0.5
-	var tex := tex_port if portrait else tex_land
+	var tex := tex_port if portrait else (custom_tex if custom_tex != null else tex_land)
 	bg.texture = tex
 	bg.scale = design / tex.get_size()
 	var lay := _lay()
@@ -281,24 +303,66 @@ func _build_info() -> void:
 	info_text.offset_left = 36
 	info_text.offset_top = 30
 	info_text.offset_right = -36
-	info_text.offset_bottom = -30
+	info_text.offset_bottom = -104
 	info_text.add_theme_font_size_override("normal_font_size", 26)
 	info_text.add_theme_font_size_override("bold_font_size", 28)
 	info_text.mouse_filter = Control.MOUSE_FILTER_PASS
 	info_text.text = _info_bbcode()
 	panel.add_child(info_text)
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	row.offset_left = 36
+	row.offset_right = -36
+	row.offset_top = -88
+	row.offset_bottom = -24
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	panel.add_child(row)
+	for k in [["skin", "Carregar fundo horizontal"], ["reset", "Repor fundo original"], ["music", "Carregar música (.mp3)"], ["close", "Fechar"]]:
+		var b := Button.new()
+		b.text = k[1]
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 24)
+		var sb2 := StyleBoxFlat.new()
+		sb2.bg_color = Color("13205a")
+		sb2.border_color = Color("6f5be0")
+		sb2.set_border_width_all(2)
+		sb2.set_corner_radius_all(10)
+		sb2.content_margin_left = 18
+		sb2.content_margin_right = 18
+		b.add_theme_stylebox_override("normal", sb2)
+		b.add_theme_stylebox_override("hover", sb2)
+		b.add_theme_stylebox_override("pressed", sb2)
+		b.add_theme_color_override("font_color", Color("bfeaff"))
+		var key: String = k[0]
+		b.pressed.connect(func() -> void: _on_info_button(key))
+		if key != "close" and not OS.has_feature("web"):
+			b.disabled = true
+			b.tooltip_text = "Disponível na versão Web"
+		row.add_child(b)
+		info_buttons[key] = b
 	info_layer.gui_input.connect(_on_info_input)
 	stage.add_child(info_layer)
 
 
 func _info_bbcode() -> String:
-	var s := "[center][b][color=#7eeeff]REACTOR RUSH V5.2 — FREE PLAY[/color][/b][/center]\n\n"
+	var s := "[center][b][color=#7eeeff]REACTOR RUSH V5.3 — FREE PLAY[/color][/b][/center]\n\n"
 	s += "Grelha 7×7 com cascatas: liga [b]5 ou mais[/b] criaturas iguais na horizontal ou vertical. As peças ganhadoras desaparecem e as de cima caem.\n"
 	s += "[b]Wild Descarregado[/b]: não forma prémios; passa a [b]Wild Elétrico[/b] quando fica ao lado de um prémio. O [b]Wild Elétrico[/b] substitui qualquer criatura e, ao ganhar, eletrocuta um tipo de símbolo; cada símbolo removido carrega o Quantumeter.\n"
 	s += "[b]Fluctometer[/b]: em cada jogada um símbolo de um olho flutua. Cada prémio com ele deixa um Wild Elétrico e carrega o medidor; com 11 cargas surgem 1 a 3 Wilds Elétricos.\n"
 	s += "[b]Quantumeter[/b] (cumulativo na jogada): 55 — quatro Energoons 1×1; 85 — um Energoon 2×2; 110 — Gargantoon 3×3, que se divide em dois 2×2 e depois em nove 1×1; 135 — Gargantoon e ×2 em todos os prémios. Com o Gargantoon, os medidores desligam-se.\n"
 	s += "[b]Explosão de par[/b]: com 2 ou mais Wilds Elétricos no fim, pares lado a lado limpam todos os símbolos normais; pares afastados limpam os símbolos entre eles.\n\n"
 	s += "Regras do Reactoonz 2, rondas independentes. RTP de referência 96,20%; RTP medido desta implementação 95,09% em 8.000.000 de jogadas (intervalo de 95%: 93,68–96,50%), volatilidade alta. Prémio máximo 5.083× a aposta. Créditos virtuais, sem dinheiro real.\n\n"
+	s += "[b][color=#ffd15c]Tabela de prémios[/color][/b] (múltiplos da aposta; tabela publicada pela lotaria austríaca em 20/02/2025)\n"
+	s += "[table=9][cell] [/cell]"
+	for h in ["5", "6", "7", "8", "9", "10–11", "12–14", "15+"]:
+		s += "[cell][b]%s[/b]   [/cell]" % h
+	for k in 8:
+		s += "[cell][img=52x52]res://assets/symbols/t%d.webp[/img][/cell]" % (7 - k)
+		for v in PAYTABLE[k]:
+			s += "[cell]%s   [/cell]" % _money(float(v))
+	s += "[/table]\n\n"
+	s += "Fundo horizontal próprio (WebP, PNG ou JPEG até 3 MB) usa o layout V3.3 e fica guardado neste navegador; a música carregada vale só para esta sessão.\n\n"
 	s += "[center][color=#9fe8ff]Toca em qualquer lado para fechar.[/color][/center]"
 	return s
 
@@ -353,6 +417,74 @@ func _on_button(k: String) -> void:
 				balance = roundf((balance + 1000.0) * 100.0) / 100.0
 				_message("⚡ ADICIONADOS 1.000,00 CR VIRTUAIS")
 	_update_hud()
+
+
+func _on_info_button(k: String) -> void:
+	match k:
+		"close":
+			info_layer.visible = false
+		"skin":
+			if OS.has_feature("web"):
+				var rrg = JavaScriptBridge.get_interface("RRG")
+				rrg.pickSkin(js_skin_cb)
+		"reset":
+			if OS.has_feature("web"):
+				JavaScriptBridge.eval("window.RRG.clearSkin()", true)
+			custom_tex = null
+			_relayout()
+			_message("Fundo original reposto")
+		"music":
+			if OS.has_feature("web"):
+				var rrg2 = JavaScriptBridge.get_interface("RRG")
+				rrg2.pickMusic(js_music_cb)
+
+
+func _apply_skin(d: String) -> bool:
+	var comma := d.find(",")
+	var semi := d.find(";")
+	if comma < 0 or semi < 5:
+		return false
+	var mime := d.substr(5, semi - 5)
+	var raw := Marshalls.base64_to_raw(d.substr(comma + 1))
+	var img := Image.new()
+	var err := ERR_FILE_UNRECOGNIZED
+	match mime:
+		"image/webp":
+			err = img.load_webp_from_buffer(raw)
+		"image/png":
+			err = img.load_png_from_buffer(raw)
+		"image/jpeg":
+			err = img.load_jpg_from_buffer(raw)
+	if err != OK:
+		return false
+	custom_tex = ImageTexture.create_from_image(img)
+	_relayout()
+	return true
+
+
+func _on_skin_data(args: Array) -> void:
+	var d := str(args[0]) if args.size() > 0 else ""
+	if d.begins_with("ERR:"):
+		_message("Seleciona uma imagem WebP, PNG ou JPEG até 3 MB")
+	elif _apply_skin(d):
+		_message("Fundo horizontal próprio ativo")
+	else:
+		_message("Não foi possível ler a imagem")
+
+
+func _on_music_data(args: Array) -> void:
+	var d := str(args[0]) if args.size() > 0 else ""
+	var comma := d.find(",")
+	if d.begins_with("ERR:") or comma < 0:
+		_message("Seleciona um ficheiro MP3")
+		return
+	var st := AudioStreamMP3.new()
+	st.data = Marshalls.base64_to_raw(d.substr(comma + 1))
+	st.loop = true
+	sfx.music.stream = st
+	if not sfx.muted:
+		sfx.music.play()
+	_message("Música carregada para esta sessão")
 
 
 func _on_info_input(e: InputEvent) -> void:
@@ -459,6 +591,8 @@ func _play_round(res: Dictionary, bet: float) -> void:
 				await _banner("instabilidade", "", 0.5)
 			"settle":
 				await board.settle(f["grid"], removed)
+				max_blocks = maxi(max_blocks, board.blocks.size())
+				_push_state()
 				removed = {}
 				sfx.play("drop")
 				var spawn: Array = f.get("spawn", [])
@@ -531,13 +665,25 @@ func _expose_js() -> void:
 	if not OS.has_feature("web"):
 		return
 	js_cb = JavaScriptBridge.create_callback(_js_spin)
+	js_skin_cb = JavaScriptBridge.create_callback(_on_skin_data)
+	js_music_cb = JavaScriptBridge.create_callback(_on_music_data)
+	js_info_cb = JavaScriptBridge.create_callback(_js_info)
 	var w = JavaScriptBridge.get_interface("window")
 	w.__rrg_spin = js_cb
+	w.__rrg_info = js_info_cb
+	var saved = JavaScriptBridge.eval("window.RRG ? window.RRG.savedSkin() : ''", true)
+	if saved is String and saved != "" and not _apply_skin(saved):
+		JavaScriptBridge.eval("window.RRG.clearSkin()", true)
 	_push_state()
 
 
 func _js_spin(_args: Array) -> void:
 	_spin()
+
+
+func _js_info(_args: Array) -> void:
+	info_layer.visible = not info_layer.visible
+	_push_state()
 
 
 func _push_state() -> void:
@@ -547,5 +693,6 @@ func _push_state() -> void:
 		"ready": true, "engine": bridge.ok, "balance": balance, "spins": spins, "busy": busy, "portrait": portrait,
 		"bet": BETS[bet_idx], "lastWin": last_win,
 		"paid": last_res.get("paid", 0.0), "wagered": last_res.get("wagered", 0.0),
+		"blocks": board.blocks.size(), "maxBlocks": max_blocks, "info": info_layer.visible, "test": test_mode, "customSkin": custom_tex != null,
 	}
 	JavaScriptBridge.eval("window.__rrg_state = " + JSON.stringify(st) + ";", true)

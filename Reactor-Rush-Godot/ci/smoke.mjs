@@ -49,6 +49,38 @@ for (const [name, vp] of [['landscape', { width: 1280, height: 720 }], ['portrai
   console.log('@@CONSOLE ' + name + '\n' + logs.slice(0, 40).join('\n'));
   await page.close();
 }
+// giant wilds (test mode) and info screen
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const logs = [];
+  page.on('console', m => logs.push(m.type() + ': ' + m.text()));
+  page.on('pageerror', e => logs.push('pageerror: ' + e.message));
+  await page.goto(URL + '?rrtest_garg=1');
+  await page.waitForFunction(() => window.__rrg_state && window.__rrg_state.ready, null, { timeout: 120000 });
+  rec('test mode active', (await page.evaluate(() => window.__rrg_state)).test === true, null);
+  let shot = false;
+  for (let i = 0; i < 40 && !shot; i++) {
+    const before = await page.evaluate(() => window.__rrg_state.spins);
+    await page.evaluate(() => window.__rrg_spin());
+    const t0 = Date.now();
+    while (Date.now() - t0 < 90000) {
+      const st = await page.evaluate(() => window.__rrg_state);
+      if (st.blocks > 0 && !shot) { await page.waitForTimeout(350); await page.screenshot({ path: `${out}/giant-block.png` }); shot = true; }
+      if (st.spins > before && !st.busy) break;
+      await page.waitForTimeout(120);
+    }
+  }
+  const st = await page.evaluate(() => window.__rrg_state);
+  rec('giant wild block drawn (2x2 / 3x3)', shot && st.maxBlocks > 0, { maxBlocks: st.maxBlocks, spins: st.spins });
+  await page.evaluate(() => window.__rrg_info());
+  await page.waitForTimeout(800);
+  rec('info screen opens', (await page.evaluate(() => window.__rrg_state)).info === true, null);
+  await page.screenshot({ path: `${out}/info.png` });
+  const errs = logs.filter(l => /SCRIPT ERROR|Parse Error|pageerror|USER ERROR|Invalid call|Attempt to call/i.test(l));
+  rec('test mode: no script errors in the console', errs.length === 0, errs.slice(0, 8));
+  console.log('@@CONSOLE testmode\n' + logs.slice(0, 40).join('\n'));
+  await page.close();
+}
 fs.writeFileSync(`${out}/results.json`, JSON.stringify(results, null, 2));
 // Print small JPEG copies of the screenshots into the log (for reviewers who cannot download artifacts).
 if (process.env.LOG_SHOTS) {

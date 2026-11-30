@@ -94,5 +94,18 @@
     new MutationObserver(sync).observe(use, { attributes: true, attributeFilter: ['href'] });
     sync();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decorate); else decorate();
+  // Paytable icons in the info menu: same artwork as the board pieces (the old SVG stays, hidden).
+  function payTableIcons() {
+    const host = document.getElementById('payTable'); if (!host) return;
+    const apply = () => host.querySelectorAll('td.pt-sym').forEach(td => {
+      const use = td.querySelector('use'); if (!use || td.querySelector('.rq-pt-orb')) return;
+      const sym = (use.getAttribute('href') || '').replace('#rr-', ''), bg = boardImage(sym);
+      if (!bg) return;
+      const o = el('span', 'rq-pt-orb'); o.style.backgroundImage = bg; td.appendChild(o); td.classList.add('rq-has-orb');
+    });
+    new MutationObserver(apply).observe(host, { childList: true, subtree: true });
+    apply();
+  }
+  function start() { decorate(); payTableIcons(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

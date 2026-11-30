@@ -211,3 +211,24 @@ Raw engine without the reserve (reference only, never used by the game): 4 000 0
 **Godot (`Reactor-Rush-Godot/`):** `rr_bridge.js` without reserve (tracks wagered/paid), bets 0.20–100, info screen with the Reactoonz 2 rules, label V5.2, head_include regenerated.
 **Tests:** engine 23/23 (Quantumeter, overcharge and invariant tests updated to the new rules; new Fluctometer test); UI 39/39 (reserve check removed).
 **Open:** volatility below the original (max 1 412x vs 5 083x); hit rate and symbol weights are not published; Safari/iPhone/audio not checked; nothing merged to `main`.
+
+## Session 8 (Claude, 2026-11-30) — V5.3: higher volatility, Godot giant blocks, paytable, custom background (branch only)
+**Owner request:** do everything pending, starting with point 1 (closer to Reactoonz 2).
+### 1. Volatility (engine)
+No public source gives the Reactoonz 2 win distribution (only "high volatility" and max 5 083x), so the target was set here: keep RTP 96.20 %, make wins ≥ 100x / ≥ 1 000x much more frequent and the per-round SD clearly higher.
+- Diagnosis (1M rounds, V5.2): Gargantoon rounds (1 in 97) carried 69 % of the RTP, but refills were dominated by low symbols, so the top pays (15+ high symbols, 200–500x) almost never formed; max ≈ 1 100–1 450x.
+- Flatter base weights or more starting wilds did not help (RTP collapses or the tail stays the same).
+- **New internal parameter `gargSymbolWeights` = [4, 2.5, 1.5, 1, 0.6, 0.5, 0.4, 0.3]:** while a Gargantoon is active the refill favours high symbols (like a feature reel set; not a published rule). Compensated by `pUnchargedAfterCascade` 0.745 → **0.138** (Gargantoon becomes rarer: 1 in ~340 rounds).
+- Calibration seeds: 6262, 7373, 8484 (4M each per value), plus a first validation attempt on 20261202/20261203 at 0.141 that came out at 97.82 % (CI 96.38–99.26 %, target outside) — those two runs were therefore used for calibration and moved to `sim/calibration/`.
+- **Validation on new seeds 20261204 + 20261205 (4M each):** 93.944 % (CI 91.97–95.92) and 96.237 % (CI 94.23–98.25); **combined 8M: RTP 95.09 % (95 % CI 93.68–96.50 %)** — 96.20 % inside. Per-round SD **20.3** (V5.2: 11.9). Wins ≥ 500x: 5 353 in 8M (V5.2: 1 142). Highest win **3 011.5x** (V5.2: 1 411.9x); cap 5 083x not reached. Hit rate 48.84 %. Gargantoon 0.29 % of rounds, L1 1.26 %, L2 0.37 %, L3 0.21 %, L4 0.08 %.
+- The interval is wider than before because the game is more volatile; 8M rounds give ±1.4 pts.
+### 2. Godot
+- `block_fx.gd`: 2×2 Energoon and 3×3 / 2×2 Gargantoon are drawn as one animated block (glowing frame, rotating rings, enlarged wild, label). When a block is hit it bursts; the split pieces pop in (3×3 → two 2×2 → nine 1×1). `rr_bridge.js` now sends the block id with block cells (`G3#4`).
+- Info screen: Reactoonz 2 rules, **paytable with the board artwork** (Austrian table), buttons **Carregar fundo horizontal** (WebP/PNG/JPEG ≤ 3 MB, V3.3 layout as in the HTML, kept in localStorage), **Repor fundo original**, **Carregar música (.mp3)** (session only), **Fechar**. The HTML "pacote de molduras (.css)" option has no Godot equivalent (CSS) and was not ported.
+- Test mode `?rrtest_garg=1` for the CI only (shown as MODO DE TESTE).
+### HTML
+- Paytable icons in the info menu now use the board artwork (old SVG hidden), via `reactor-panels.js` (`?v=3`). Labels V5.3, engine `?v=55`.
+### Tests
+Engine 23/23, UI 39/39; Godot CI see the run of this commit.
+### Still needs the owner
+Official rules PDF (blocked here) to confirm interpretations; Safari/iPhone/audio by ear; playing a session; choosing new names before any public link; merge to `main`/Pages after validation.
