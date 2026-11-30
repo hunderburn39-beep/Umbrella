@@ -49,9 +49,29 @@ test('Gargantoon cell counts in frames: 3x3 = 9 cells, 2x2 = 4 cells', () => {
   assert.ok(checked > 1000);
 });
 
-test('overcharge (level 4) doubles only wins containing a Gargantoon piece', () => {
-  const rng = E.createRng(8); const cfg = Object.assign({}, E.DEFAULTS, { qmLevels: [8, 14, 20, 26] }); let x2 = 0;
+test('overcharge (level 4) doubles every win for the rest of the round, once per cluster (Reactoonz 2)', () => {
+  const rng = E.createRng(8); const cfg = Object.assign({}, E.DEFAULTS, { qmLevels: [8, 14, 20, 26] }); let x2 = 0, x2NoG = 0;
   for (let i = 0; i < 40000; i++) for (const fr of E.playRoundTrace(rng, cfg).frames) if (fr.type === 'win') for (const c of fr.clusters) {
-    const base = E.clusterPay(7 - c.type, c.size, cfg); assert.ok(Math.abs(c.pay - base * (c.gargX2 ? 2 : 1)) < 1e-9); if (c.gargX2) x2++; }
+    const base = E.clusterPay(7 - c.type, c.size, cfg); assert.ok(Math.abs(c.pay - base * (c.x2 ? 2 : 1)) < 1e-9); if (c.x2) { x2++; if (!c.gargX2) x2NoG++; } }
   assert.ok(x2 > 20, 'x2 raro: ' + x2);
+  assert.ok(x2NoG > 0, 'x2 also applies to wins without a Gargantoon piece');
+});
+
+test('Fluctometer (Reactoonz 2): 11 charges; each win of the fluctuating symbol leaves an Electric Wild', () => {
+  assert.equal(E.DEFAULTS.fluctThreshold, 11);
+  const rng = E.createRng(1130); let fluctWins = 0, leftWilds = 0;
+  for (let i = 0; i < 20000; i++) {
+    const fr = E.playRoundTrace(rng, E.DEFAULTS).frames, f = fr[0].fluct;
+    for (let k = 0; k < fr.length; k++) {
+      assert.equal(fr[k].flMax, 11);
+      if (fr[k].type !== 'win' || fr[k].garg) continue;
+      const n = fr[k].clusters.filter(c => c.type === f).length;
+      if (!n) continue;
+      fluctWins += n;
+      const st = fr.slice(k + 1).find(x => x.type === 'settle');
+      if (st) leftWilds += st.spawn.filter(s => s === 'flE').length;
+    }
+  }
+  assert.ok(fluctWins > 100, 'fluctuating wins: ' + fluctWins);
+  assert.ok(leftWilds >= fluctWins * 0.98, `wilds ${leftWilds} vs wins ${fluctWins}`);
 });

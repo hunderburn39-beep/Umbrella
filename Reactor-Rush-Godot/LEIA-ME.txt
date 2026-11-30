@@ -1,10 +1,10 @@
-REACTOR RUSH V5.1 — PROJETO GODOT
+REACTOR RUSH V5.2 — PROJETO GODOT
 =================================
 
 1. Instala o Godot 4.3 (ou mais recente), versão "Standard" (não a .NET): https://godotengine.org/download
 2. Abre o Godot > Importar > escolhe o ficheiro project.godot desta pasta > Importar e Editar.
    Na primeira vez o Godot importa as imagens e a música (demora alguns segundos).
-3. Para JOGAR com o motor verdadeiro (regras, prémios e reserva da casa de 94%):
+3. Para JOGAR com o motor verdadeiro (regras do Reactoonz 2 e prémios):
    a) Editor > Gerir Modelos de Exportação > Transferir e Instalar (só na primeira vez).
    b) No canto superior direito, carrega no ícone de "Implementação Remota / Executar no navegador" (escudo HTML5)
       ou em Projeto > Exportar > Web > Exportar Projeto e serve a pasta exportada por HTTP.

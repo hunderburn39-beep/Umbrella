@@ -1,10 +1,10 @@
 extends Node2D
-## Reactor Rush V5.1 — Godot graphics. Layout matches the HTML version over the same approved artwork.
-## Free Play only: virtual credits, house reserve rule disclosed in the info screen.
+## Reactor Rush V5.2 — Godot graphics (Reactoonz 2 rules). Layout matches the HTML version over the same approved artwork.
+## Free Play only: virtual credits. Independent rounds; rules and maths come from engine.js.
 
 const LAND := Vector2(1920, 1080)
 const PORT := Vector2(1080, 1920)
-const BETS := [0.05, 0.10, 0.20, 0.40, 0.60, 1.0, 2.0, 5.0, 10.0]
+const BETS := [0.20, 0.40, 0.60, 0.80, 1.0, 2.0, 4.0, 5.0, 10.0, 20.0, 50.0, 100.0]
 const WIN_TIERS := [[1000.0, "MAX WIN", "ultra"], [250.0, "QUANTUM WIN", "ultra"], [100.0, "EPIC WIN", "super"], [50.0, "SUPER WIN", "super"], [20.0, "MEGA WIN", "mega"], [10.0, "BIG WIN", "grande"]]
 # rectangles in % of the artwork: [left, top, width, height] (measured on the HTML version)
 const L := {
@@ -21,7 +21,6 @@ const P := {
 	"spin": [39.44, 83.39, 21.3, 11.98], "info": [12.5, 85.52, 7.96, 4.48], "sound": [87.22, 85.29, 8.8, 4.95], "menu": [3.0, 85.3, 8.0, 4.6],
 	"minus": [34.54, 78.88, 6.3, 3.54], "plus": [58.98, 78.88, 6.3, 3.54], "turbo": [22.6, 84.7, 15.7, 6.5], "auto": [62.0, 84.7, 16.0, 6.5],
 }
-const HOUSE_RULE := "Regra da casa (Free Play): em cada sessão o total pago nunca ultrapassa 94% do total apostado, por isso a casa nunca fica em prejuízo. Para cumprir a regra, uma ronda cujo prémio a reserva da sessão não pode pagar é substituída por outra. Os resultados dependem, portanto, do saldo da sessão e não são sorteios independentes; prémios muito grandes só saem quando a reserva os cobre. A reserva recomeça quando a página é aberta ou recarregada."
 
 var stage := Node2D.new()
 var bg := Sprite2D.new()
@@ -47,7 +46,7 @@ var portrait := false
 var design := LAND
 
 var balance := 1000.0
-var bet_idx := 2
+var bet_idx := 0
 var last_win := 0.0
 var busy := false
 var turbo := false
@@ -74,7 +73,7 @@ func _ready() -> void:
 	add_child(sfx)
 	for k in ["version", "balance", "lastwin", "bet"]:
 		_make_plate(k)
-	labels["version"].text = "V5.1 • FREE PLAY"
+	labels["version"].text = "V5.2 • FREE PLAY"
 	msg = _label(Color("fff4c2"))
 	stage.add_child(msg)
 	win_label = _label(Color("ffe27a"))
@@ -293,11 +292,13 @@ func _build_info() -> void:
 
 
 func _info_bbcode() -> String:
-	var s := "[center][b][color=#7eeeff]REACTOR RUSH V5.1 — FREE PLAY[/color][/b][/center]\n\n"
-	s += "Grelha 7×7 com cascatas: liga [b]5 ou mais[/b] criaturas iguais na horizontal ou vertical. As peças ganhadoras explodem e as de cima caem.\n"
-	s += "[b]Wilds[/b] substituem qualquer criatura. O [b]Quantumeter[/b] carrega com as peças ganhadoras e ativa os quatro reatores (55 / 85 / 110 / 135). O [b]Fluctometer[/b] carrega com o símbolo flutuante e cria Wilds.\n\n"
-	s += "[color=#ffd79a]" + HOUSE_RULE + "[/color]\n\n"
-	s += "RTP efetivo desta implementação com a regra da casa (simulação): cerca de 85% em sessões de 100 jogadas, 93,1% em 1.000 e 93,9% em 10.000; nunca acima de 94%. Créditos virtuais, sem dinheiro real.\n\n"
+	var s := "[center][b][color=#7eeeff]REACTOR RUSH V5.2 — FREE PLAY[/color][/b][/center]\n\n"
+	s += "Grelha 7×7 com cascatas: liga [b]5 ou mais[/b] criaturas iguais na horizontal ou vertical. As peças ganhadoras desaparecem e as de cima caem.\n"
+	s += "[b]Wild Descarregado[/b]: não forma prémios; passa a [b]Wild Elétrico[/b] quando fica ao lado de um prémio. O [b]Wild Elétrico[/b] substitui qualquer criatura e, ao ganhar, eletrocuta um tipo de símbolo; cada símbolo removido carrega o Quantumeter.\n"
+	s += "[b]Fluctometer[/b]: em cada jogada um símbolo de um olho flutua. Cada prémio com ele deixa um Wild Elétrico e carrega o medidor; com 11 cargas surgem 1 a 3 Wilds Elétricos.\n"
+	s += "[b]Quantumeter[/b] (cumulativo na jogada): 55 — quatro Energoons 1×1; 85 — um Energoon 2×2; 110 — Gargantoon 3×3, que se divide em dois 2×2 e depois em nove 1×1; 135 — Gargantoon e ×2 em todos os prémios. Com o Gargantoon, os medidores desligam-se.\n"
+	s += "[b]Explosão de par[/b]: com 2 ou mais Wilds Elétricos no fim, pares lado a lado limpam todos os símbolos normais; pares afastados limpam os símbolos entre eles.\n\n"
+	s += "Regras do Reactoonz 2, rondas independentes. RTP de referência 96,20%; RTP medido desta implementação 95,67% em 8.000.000 de jogadas (intervalo de 95%: 94,84–96,50%). Prémio máximo 5.083× a aposta. Créditos virtuais, sem dinheiro real.\n\n"
 	s += "[center][color=#9fe8ff]Toca em qualquer lado para fechar.[/color][/center]"
 	return s
 
@@ -545,6 +546,6 @@ func _push_state() -> void:
 	var st := {
 		"ready": true, "engine": bridge.ok, "balance": balance, "spins": spins, "busy": busy, "portrait": portrait,
 		"bet": BETS[bet_idx], "lastWin": last_win,
-		"govPaid": last_res.get("govPaid", 0.0), "govBets": last_res.get("govBets", 0.0), "cap": last_res.get("cap", 0.94),
+		"paid": last_res.get("paid", 0.0), "wagered": last_res.get("wagered", 0.0),
 	}
 	JavaScriptBridge.eval("window.__rrg_state = " + JSON.stringify(st) + ";", true)

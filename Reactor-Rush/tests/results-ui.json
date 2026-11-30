@@ -22,32 +22,32 @@
  {
   "test": "Mensagem BIG WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('BIGWIN115,41 CR', 138, 282)"
+  "detail": "('BIGWIN115,23 CR', 138, 282)"
  },
  {
   "test": "Mensagem MEGA WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('MEGAWIN115,34 CR', 139, 282)"
+  "detail": "('MEGAWIN115,29 CR', 139, 282)"
  },
  {
   "test": "Mensagem SUPER WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('SUPERWIN115,53 CR', 149, 282)"
+  "detail": "('SUPERWIN115,55 CR', 149, 282)"
  },
  {
   "test": "Mensagem EPIC WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('EPICWIN115,61 CR', 138, 282)"
+  "detail": "('EPICWIN115,08 CR', 138, 282)"
  },
  {
   "test": "Mensagem QUANTUM WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('QUANTUMWIN115,67 CR', 243, 282)"
+  "detail": "('QUANTUMWIN115,32 CR', 243, 282)"
  },
  {
   "test": "Mensagem MAX WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('MAXWIN115,54 CR', 138, 282)"
+  "detail": "('MAXWIN115,65 CR', 138, 282)"
  },
  {
   "test": "Mensagem ENERGOON ACTIVATED sem caixa e dentro da grelha",
@@ -77,62 +77,62 @@
  {
   "test": "Repetição determinística semente 3333 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0, 'got': -0.0, 'casc': 0}"
+  "detail": "{'exp': 0.12, 'got': 0.12, 'casc': 1}"
  },
  {
   "test": "Repetição determinística semente 555555 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0.22, 'got': 0.22, 'casc': 4}"
+  "detail": "{'exp': 0.34, 'got': 0.34, 'casc': 6}"
  },
  {
   "test": "Repetição determinística semente 1 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0, 'got': -0.0, 'casc': 0}"
+  "detail": "{'exp': 0.07, 'got': 0.07, 'casc': 1}"
  },
  {
   "test": "Repetição determinística semente 5 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0.05, 'got': 0.05, 'casc': 2}"
+  "detail": "{'exp': 0.12, 'got': 0.12, 'casc': 1}"
  },
  {
   "test": "Repetição determinística semente 19 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0.18, 'got': 0.18, 'casc': 5}"
+  "detail": "{'exp': 0.05, 'got': 0.05, 'casc': 1}"
  },
  {
   "test": "Repetição determinística semente 20 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0.02, 'got': 0.02, 'casc': 1}"
+  "detail": "{'exp': 1.21, 'got': 1.21, 'casc': 11}"
  },
  {
   "test": "Repetição determinística semente 104 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0, 'got': 0, 'casc': 0}"
+  "detail": "{'exp': 0.25, 'got': 0.25, 'casc': 4}"
  },
  {
   "test": "Repetição determinística semente 171 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0, 'got': -0.0, 'casc': 0}"
+  "detail": "{'exp': 4.54, 'got': 4.54, 'casc': 21}"
  },
  {
   "test": "Repetição determinística semente 454 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0, 'got': -0.0, 'casc': 0}"
+  "detail": "{'exp': 0.39, 'got': 0.39, 'casc': 4}"
  },
  {
   "test": "Repetição determinística semente 668 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0.04, 'got': 0.04, 'casc': 1}"
+  "detail": "{'exp': 0.05, 'got': 0.05, 'casc': 2}"
  },
  {
   "test": "Repetição determinística semente 316 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 1.04, 'got': 1.04, 'casc': 10}"
+  "detail": "{'exp': 0.08, 'got': 0.08, 'casc': 2}"
  },
  {
   "test": "Repetição determinística semente 499 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0, 'got': -0.0, 'casc': 0}"
+  "detail": "{'exp': 8.22, 'got': 8.22, 'casc': 21}"
  },
  {
   "test": "Patamares 10/20/50/100/250/1000",
@@ -157,12 +157,7 @@
  {
   "test": "Saldo válido e finito",
   "ok": true,
-  "detail": "996.76"
- },
- {
-  "test": "Reserva da casa: total pago <= 94% do apostado",
-  "ok": true,
-  "detail": "{'bets': 14.39999999999998, 'paid': 11.160000000000002, 'cap': 0.94, 'rounds': 72}"
+  "detail": "1014.77"
  },
  {
   "test": "Maior long task < 400 ms (Chrome headless)",
@@ -197,6 +192,6 @@
  {
   "test": "Demo Gargantoon não altera saldo e sem erros",
   "ok": true,
-  "detail": "(996.76, 996.76, [])"
+  "detail": "(1014.77, 1014.77, [])"
  }
 ]

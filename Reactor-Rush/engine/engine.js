@@ -33,17 +33,13 @@
   const DEFAULTS = {
     minCluster: 5,                 // [UNVERIFIED] slotcatalog says 5, casinos.com says 3
     maxWin: 5083,                  // x bet, stated by both sources
-    // V5.1 calibration "lh4" (owner decision, 2026-11-27), chosen for the house reserve (rtpCap 0.94):
-    // low symbols much heavier and fewer wilds after a cascade, so most of the return comes from
-    // frequent small wins the session reserve can pay. Without the reserve this config overpays
-    // heavily (raw RTP far above 100 %); it is only meant to run through playGovernedRound.
-    // Previous tuning (V5.0, feature-frequency based): symbolWeights [0.35,0.45,0.6,0.9,1.5,1.9,2.3,2.8],
-    // pUnchargedAfterCascade 0.35. See DEVELOPMENT_LOG.md, sessions 4c and 4d.
-    symbolWeights: [0.15, 0.25, 0.35, 0.5, 2.4, 2.8, 3.4, 4.0],
-    startUnchargedCum: [0.05, 0.25, 0.55, 0.80, 1], // P(0..4 uncharged wilds at spin start)
-    pUnchargedAfterCascade: 0.15,  // [UNVERIFIED] sources only say "or after a cascade"
-    pFluct: 1,                     // [UNVERIFIED] "may become" fluctuating
-    fluctThreshold: 4,             // [UNVERIFIED] threshold not stated by any source
+    // V5.2 — Reactoonz 2 rules (owner decision 2026-11-30): independent rounds, reference RTP 96.20 %.
+    // Symbol weights and wild rates are not published; they are calibrated (see DEVELOPMENT_LOG.md, session 7).
+    symbolWeights: [0.35, 0.45, 0.6, 0.9, 1.5, 1.9, 2.3, 2.8],
+    startUnchargedCum: [0.05, 0.25, 0.55, 0.80, 1], // P(0..4 uncharged wilds at spin start) [UNVERIFIED rates]
+    pUnchargedAfterCascade: 0.745, // calibrated to RTP 96.20 % (seeds 5151, 6161); sources only say "can appear with any cascade"
+    pFluct: 1,                     // one random one-eyed (low) symbol fluctuates every spin
+    fluctThreshold: 11,            // Fluctometer holds 11 charges (reactoonz-2.com, askgamblers)
     fluctWildsMax: 3,              // "up to 3 Electric Wilds"
     qmLevels: QM_LEVELS,
     maxSteps: 400,
@@ -123,7 +119,7 @@
       blocks: new Map(), nextBid: 0,
       claimed: new Uint8Array(CELLS), vis: new Uint8Array(CELLS), rm: new Uint8Array(CELLS),
       stack: new Int16Array(CELLS * 4),
-      fType: -1, fl: 0, qm: 0, qmDisabled: false, flDisabled: false, overcharge: false,
+      fType: -1, fl: 0, qm: 0, qmDone: 0, qmDisabled: false, flDisabled: false, overcharge: false,
       total: 0, cascades: 0, steps: 0, capped: false,
       stats: { flAwards: 0, qmL: [0, 0, 0, 0], garg: false, splits3: 0, splits2: 0, explosions: 0, zaps: 0, zapped: 0, unchargedLit: 0 },
     };
@@ -222,10 +218,11 @@
     const cfg = st.cfg, g = st.g, bid = st.bid, rm = st.rm, rng = st.rng;
     rm.fill(0);
     const tracing = !!st.trace, preGrid = tracing ? traceGrid(st) : null, tclusters = tracing ? [] : null, spawn = tracing ? [] : null;
-    let stepWin = 0, flCount = 0;
+    let stepWin = 0, flCount = 0, flWins = 0;
     const winMask = new Uint8Array(CELLS), hit = new Set(), electricUsed = [];
     for (const cl of clusters) {
       let hasG = false;
+      if (cl.t === st.fType) flWins++;
       for (const i of cl.cells) {
         winMask[i] = 1; const v = g[i];
         if (v < 8) { rm[i] = 1; if (v === st.fType) flCount++; }
@@ -233,9 +230,10 @@
         else if (v === EN) { if (bid[i]) hit.add(bid[i]); else rm[i] = 1; }
         else if (v === GA) { hasG = true; if (bid[i]) hit.add(bid[i]); else rm[i] = 1; }
       }
-      const cpay = clusterPay(cl.t, cl.cells.length, cfg) * (st.overcharge && hasG ? 2 : 1);
+      // Level 4 (overcharge): x2 on every win for the rest of the round, one x2 per cluster.
+      const cpay = clusterPay(cl.t, cl.cells.length, cfg) * (st.overcharge ? 2 : 1);
       stepWin += cpay;
-      if (tracing) { let wild = false; for (const i of cl.cells) if (g[i] >= 8) wild = true; tclusters.push({ type: 7 - cl.t, size: cl.cells.length, pay: cpay, cells: cl.cells.slice(), wild, gargX2: st.overcharge && hasG }); }
+      if (tracing) { let wild = false; for (const i of cl.cells) if (g[i] >= 8) wild = true; tclusters.push({ type: 7 - cl.t, size: cl.cells.length, pay: cpay, cells: cl.cells.slice(), wild, gargX2: st.overcharge && hasG, x2: st.overcharge }); }
     }
     st.total += stepWin; st.cascades++;
     let wf = null;
@@ -276,6 +274,10 @@
     if (wf) { wf.qm = st.qm; wf.fl = st.fl; wf.level = levelFor(st.qm, cfg); wf.total = st.total; }
     gravityRefill(st);
 
+    // Fluctometer: each winning cluster of the fluctuating symbol leaves an Electric Wild in a
+    // vacated (refilled) position. [I: the position is a random regular cell after the refill]
+    if (!st.flDisabled && flWins) for (const i of randomFreeCells(st, flWins, v => v < 8)) { g[i] = EL; if (spawn) spawn.push('flE'); }
+
     // Uncharged wild may appear after a cascade. [UNVERIFIED rate]
     if (rng.next() < cfg.pUnchargedAfterCascade) {
       const cell = randomFreeCells(st, 1, v => v < 8)[0]; if (cell !== undefined) g[cell] = U;
@@ -295,17 +297,24 @@
 
   // ---------- Quantumeter ----------
   function runQuantumeter(st) {
+    // Reactoonz 2: the meter is cumulative within the round (it keeps charging after an Energoon release).
+    // Each level is released once: 55 -> four 1x1 Energoons, 85 -> one 2x2 Energoon,
+    // 110 -> 3x3 Gargantoon (meters off), 135 -> Gargantoon with x2 on all wins.
+    // [I] when the charge jumps past several levels at once, levels 1 and 2 are released in order;
+    // reaching 110+ releases only the Gargantoon.
     const lv = levelFor(st.qm, st.cfg);
-    if (st.qmDisabled || lv === 0) return false;
-    st.stats.qmL[lv - 1]++;
-    if (st.trace) frame(st, 'level', { grid: traceGrid(st), reactor: lv });
-    if (lv === 1) { for (const i of randomFreeCells(st, 4, v => v < 8)) st.g[i] = EN; st.qm = 0; }
-    else if (lv === 2) { placeRandomBlock(st, 2, EN); st.qm = 0; }
+    if (st.qmDisabled || lv <= st.qmDone) return false;
+    const rel = lv >= 3 ? lv : st.qmDone + 1;
+    st.stats.qmL[rel - 1]++;
+    if (st.trace) frame(st, 'level', { grid: traceGrid(st), reactor: rel });
+    if (rel === 1) for (const i of randomFreeCells(st, 4, v => v < 8)) st.g[i] = EN;
+    else if (rel === 2) placeRandomBlock(st, 2, EN);
     else {
       placeRandomBlock(st, 3, GA);
-      st.qmDisabled = true; st.flDisabled = true; st.stats.garg = true; st.overcharge = lv === 4;
+      st.qmDisabled = true; st.flDisabled = true; st.stats.garg = true; st.overcharge = rel === 4;
     }
-    if (st.trace) frame(st, 'settle', { grid: traceGrid(st), cascade: st.cascades, spawn: [lv === 1 ? 'g1' : lv === 2 ? 'g2' : 'G3'], reactor: lv });
+    st.qmDone = rel;
+    if (st.trace) frame(st, 'settle', { grid: traceGrid(st), cascade: st.cascades, spawn: [rel === 1 ? 'g1' : rel === 2 ? 'g2' : 'G3'], reactor: rel });
     return true;
   }
 
@@ -419,64 +428,9 @@
     return { rtp: mean, se, ci95: [mean - 1.96 * se, mean + 1.96 * se], sd: Math.sqrt(variance), hitRate: a.hits / a.n };
   }
 
-  // ---------- house reserve ("limite rígido"), Free Play only ----------
-  // Optional layer on top of the plain engine; playRound / playRoundTrace / simulate are untouched.
-  // Rule: the total paid in a session never exceeds rtpCap x the total wagered in that session, so the
-  // house keeps at least (1 - rtpCap) of everything wagered at every moment. Before a round the engine
-  // computes the largest win the reserve can pay; a drawn round that would pay more is discarded and the
-  // next draw from the same RNG stream is used (rejection sampling). Rounds are therefore NOT independent
-  // draws: the outcome depends on the session balance. This must be disclosed to the player.
-  function createGovernor(opts) {
-    const o = Object.assign({ rtpCap: 0.94, slack: 0, maxAttempts: 10000 }, opts);
-    return { rtpCap: o.rtpCap, slack: o.slack, maxAttempts: o.maxAttempts, bets: 0, paid: 0, rounds: 0, rerolls: 0 };
-  }
-  // Largest win, in credits, that keeps paid <= rtpCap x bets after this bet is placed.
-  function governorAllowance(g, bet) {
-    return Math.max(0, g.rtpCap * (g.bets + bet) - g.paid - g.slack);
-  }
-  function playGovernedRound(rng, g, bet, userCfg, withTrace) {
-    const allowance = governorAllowance(g, bet);
-    let r, attempts = 0;
-    do {
-      r = withTrace ? playRoundTrace(rng, userCfg) : playRound(rng, userCfg);
-      attempts++;
-    } while (r.win > 0 && r.win * bet > allowance - 1e-9 && attempts < g.maxAttempts);
-    if (r.win > 0 && r.win * bet > allowance - 1e-9) throw new Error('governor: no admissible round found');
-    g.bets += bet; g.rounds++; g.rerolls += attempts - 1;
-    r.governor = { attempts, allowance };
-    return r;
-  }
-  // Call once per round with the credits actually paid to the player (after any rounding).
-  function governorSettle(g, paidCredits) { g.paid += paidCredits; }
-
-  // Independent sessions of `sessionLen` rounds each (bet = 1), every session with a fresh reserve.
-  function simulateGoverned(sessions, sessionLen, seed, userCfg, govOpts) {
-    const cfg = userCfg || DEFAULTS, rng = createRng(seed);
-    const out = { sessions, sessionLen, rounds: 0, paid: 0, sumSq: 0, hits: 0, maxWin: 0, rerolls: 0,
-      invariantViolations: 0, playerAheadSessions: 0, playerAheadMoments: 0, sessRtpSum: 0, sessRtpSumSq: 0, sessRtpMin: Infinity, sessRtpMax: -Infinity,
-      buckets: { '0': 0, '0-1x': 0, '1-5x': 0, '5-20x': 0, '20-100x': 0, '100-500x': 0, '500x+': 0 } };
-    for (let s = 0; s < sessions; s++) {
-      const g = createGovernor(govOpts);
-      for (let i = 0; i < sessionLen; i++) {
-        const r = playGovernedRound(rng, g, 1, cfg, false), w = r.win;
-        governorSettle(g, w);
-        out.rounds++; out.paid += w; out.sumSq += w * w; if (w > 0) out.hits++; if (w > out.maxWin) out.maxWin = w;
-        if (g.paid > g.rtpCap * g.bets + 1e-9) out.invariantViolations++;
-        if (g.paid > g.bets) out.playerAheadMoments++;
-        const b = out.buckets; w === 0 ? b['0']++ : w < 1 ? b['0-1x']++ : w < 5 ? b['1-5x']++ : w < 20 ? b['5-20x']++ : w < 100 ? b['20-100x']++ : w < 500 ? b['100-500x']++ : b['500x+']++;
-      }
-      const sr = g.paid / g.bets;
-      if (g.paid > g.bets) out.playerAheadSessions++;
-      out.rerolls += g.rerolls; out.sessRtpSum += sr; out.sessRtpSumSq += sr * sr;
-      if (sr < out.sessRtpMin) out.sessRtpMin = sr; if (sr > out.sessRtpMax) out.sessRtpMax = sr;
-    }
-    return out;
-  }
-
   return {
     N, CELLS, TYPES, U, EL, EN, GA, QM_LEVELS, DEFAULTS,
     createRng, clusterPay, levelFor, playRound, playRoundTrace, simulate, mergeAgg, rtpStats,
-    createGovernor, governorAllowance, playGovernedRound, governorSettle, simulateGoverned,
     _test: { makeState, findClusters, resolveStep, gravityRefill, runQuantumeter, runPairExplosion, startRound, runToRest, setBlock, blockFits, placeRandomBlock },
   };
 });

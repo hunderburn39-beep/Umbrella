@@ -32,8 +32,8 @@ for (const [name, vp] of [['landscape', { width: 1280, height: 720 }], ['portrai
   }
   const st = await page.evaluate(() => window.__rrg_state);
   rec(name + `: ${n} rounds completed`, st.spins >= n, st);
-  rec(name + ': house reserve paid <= 94% of wagered', st.govBets > 0 && st.govPaid <= st.cap * st.govBets + 1e-9, st);
-  rec(name + ': balance = 1000 - wagered + paid', Math.abs(st.balance - (1000 - st.govBets + st.govPaid)) < 0.011, st);
+  rec(name + ': rounds were wagered', st.wagered > 0, st);
+  rec(name + ': balance = 1000 - wagered + paid', Math.abs(st.balance - (1000 - st.wagered + st.paid)) < 0.011, st);
   if (name === 'landscape') {
     const b0 = st.spins;
     await page.mouse.click(vp.width * (0.8367 + 0.1125 / 2), vp.height * (0.7843 + 0.2 / 2));

@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-11-30T04:05:23.242Z",
+  "node": "v22.23.5",
+  "engine": "Reactor-Rush/engine/engine.js",
+  "rounds": 4000000,
+  "seed": 20261201,
+  "chunk": 50000,
+  "workers": 2,
+  "config": {
+    "minCluster": 5,
+    "maxWin": 5083
+  },
+  "referenceRtp": 0.962,
+  "targetRtp": 0.962,
+  "rtp": 0.951333474999966,
+  "standardError": 0.005931701129617178,
+  "ci95": [
+    0.9397073407859163,
+    0.9629596092140157
+  ],
+  "perRoundSd": 11.863402259234357,
+  "volatilityIndexSd": 11.863402259234357,
+  "deltaVsReference": -0.010666525000033955,
+  "referenceInsideCi95": true,
+  "deltaVsTarget": -0.010666525000033955,
+  "targetInsideCi95": true,
+  "hitRate": 0.48833925,
+  "maxWin": 1229.25,
+  "capHits": 0,
+  "avgCascades": 1.22205325,
+  "featureRates": {
+    "fluctometerAwardsPerRound": 0.0886005,
+    "quantumeterLevels": {
+      "L1": 0.02008525,
+      "L2": 0.00653975,
+      "L3": 0.00581425,
+      "L4": 0.0047555
+    },
+    "roundsWithGargantoon": 0.01056975,
+    "gargantoonSplits3to2x2": 0.01056975,
+    "gargantoonSplits2to1x1": 0.0211395,
+    "pairExplosionsPerRound": 0.1271875,
+    "zapsPerRound": 0.8343915,
+    "unchargedBecameElectricPerRound": 0.769458
+  },
+  "winBuckets": {
+    "0": 2046643,
+    "0-1x": 1610781,
+    "1-5x": 277838,
+    "5-20x": 27006,
+    "20-100x": 33294,
+    "100-500x": 3909,
+    "500x+": 529
+  },
+  "elapsedSeconds": 45.981,
+  "caveats": [
+    "Paytable and several mechanics are interpretations, not the original; see engine/ASSUMPTIONS.md.",
+    "The 95% interval is a normal approximation from per-round variance; wins are heavy-tailed, so it may be optimistic.",
+    "Agreement or disagreement with 96.20% says nothing about the original game probabilities."
+  ]
+}

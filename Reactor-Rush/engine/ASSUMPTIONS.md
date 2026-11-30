@@ -12,16 +12,16 @@ Legend: **S** = stated by a source · **I** = interpretation of a source · **O*
 | Grid | 7x7, gravity cascades until no win | S |
 | Clusters | orthogonal groups of one symbol, minimum 5 | I (slotcatalog says 5, casinos.com says 3 — conflict) |
 | Wild sharing | each wild is claimed by at most one paid cluster; types served best to worst | O |
-| Paytable | 8 symbols, per-symbol base x size growth table (`baseWin`, `SIZE_GROWTH`) | **O — no source gives the real one** |
+| Paytable | 8 symbols x cluster sizes 5..15+ (`PAYTABLE`) | S (Austrian published rules, 2025-02-20) |
 | Symbol weights | skewed toward low symbols | **O** |
-| Uncharged Wild | 0–4 at spin start, 35% chance of one more after each win; blocks clusters; a winning cluster touching it makes it Electric | S (behaviour) / O (rates) |
-| Fluctometer | one low symbol type is fluctuating each spin (always); each fluctuating symbol removed in a win charges it; 4 charges = 1..3 Electric Wilds; off once a Gargantoon appears | S (behaviour) / **O (threshold 4, always-on)** |
+| Uncharged Wild | 0–4 at spin start, 74.5 % chance of one more after each cascade (calibrated to RTP 96.20 %); blocks clusters; a winning cluster touching it makes it Electric | S (behaviour) / O (rates) |
+| Fluctometer | one one-eyed (low) symbol type fluctuates every spin; each winning cluster of it leaves one Electric Wild in a refilled position; each fluctuating symbol removed charges it; 11 charges = 1..3 Electric Wilds; off once a Gargantoon appears | S (11 charges, 1–3 wilds, wild per win, off with Gargantoon) / I (charge per symbol, wild position) |
 | Electric Wild | substitutes; when part of a win it zaps one random symbol type on the grid (all instances vanish, unpaid) and is consumed | I (sources say "destroys all instances of the symbol it zaps") |
-| Quantumeter | +1 per symbol removed by a zap or by a pair explosion; resets each spin; levels at 55 / 85 / 110 / 135 | S (levels, charging) / I (reset per spin) |
-| Level 1 | four 1x1 Energoon Wilds at random cells; meter resets | S (slotcatalog) — casinos.com says "4x1", conflict |
-| Level 2 | one 2x2 Energoon Wild; meter resets | S |
+| Quantumeter | +1 per symbol removed by a zap or by a pair explosion; cumulative within the round (keeps charging after Energoons), resets at the next spin; levels at 55 / 85 / 110 / 135, each released once | S (levels, charging, keeps charging) / I (levels 1 and 2 released in order on a jump; 110+ releases only the Gargantoon) |
+| Level 1 | four 1x1 Energoon Wilds at random cells; meter keeps its charge | S |
+| Level 2 | one 2x2 Energoon Wild; meter keeps its charge | S |
 | Level 3 | one 3x3 Gargantoon; disables Quantumeter and Fluctometer | S |
-| Level 4 | as level 3, and wins containing a Gargantoon piece pay x2 (not cumulative) | I |
+| Level 4 | as level 3, and every later win of the round pays x2, one x2 per cluster | S ("x2 on all wins, including Gargantoon wins"; "only one x2 per cluster") |
 | Gargantoon splitting | 3x3 hit by a win -> two 2x2; 2x2 hit -> nine 1x1; 1x1 hit -> removed. New pieces land at random positions | S (counts) / O (positions) |
 | Block physics | 3x3 / 2x2 blocks are anchored; symbols fall and refill within each vertical segment | O |
 | Pair Explosion | after cascades and Quantumeter, with >=2 Electric Wilds: adjacent pair wipes every regular symbol; non-adjacent pair wipes regular symbols inside their bounding rectangle; the pair is consumed; repeats | S (behaviour) / I (bounding rectangle) |
@@ -29,7 +29,10 @@ Legend: **S** = stated by a source · **I** = interpretation of a source · **O*
 | Max win | 5083 x bet, round stops at the cap | S |
 | RTP reference | 96.20 % | S (one source says operators often run 94.2 %) |
 
-## Known deviations from the reference, measured
+## Known deviations from the reference, measured (V5.2, 8M rounds)
+* RTP 95.67 % (95 % CI 94.84–96.50 %) vs reference 96.20 %. Highest win 1 411.9x in 8M rounds vs reference max 5 083x: volatility is lower than the original.
+
+## Older notes (V5.0)
 * **Volatility is far lower.** Highest win in 6M validated rounds was ~278 x bet; the reference max is 5083 x.
 * Feature frequencies (Gargantoon in ~1 % of rounds, level 1 in ~3 %) are tuned, not original.
 * `payScale` (1.2258) is a single global factor calibrated on seed 111 (4M rounds) and validated on other seeds.

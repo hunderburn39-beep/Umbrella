@@ -190,3 +190,24 @@ Raw engine without the reserve (reference only, never used by the game): 4 000 0
 - `web/rr_bridge.js`: same governed play as `index.html` (reserve 0.94, slack 0.005, credited `round2(win × bet)` then settled). Checked in Node with the real engine: 500 rounds, paid/wagered 92.88 %, balance = 1000 − wagered + paid.
 **CI results (run 46072308773, commit 0b66f1a9):** export OK (index.wasm 35 MB, index.pck 18 MB); script check OK; Chromium WebGL 2 test 15/15: engine connected, orientation, 30 + 5 rounds, reserve paid ≤ 94 % of wagered, balance consistent, clicking the spin button plays a round, no script errors in the console. Screenshots are printed into the smoke log (artifacts cannot be downloaded from Claude's container).
 **Not done / known gaps:** Gargantoon/Energoon giant blocks are drawn as individual wild tiles (no merged giant artwork yet); no paytable table in the info screen; skin upload of the HTML version not ported; audio not checked by ear; Safari/iPhone not tested; no GitHub Pages publication (by decision).
+
+## Session 7 (Claude, 2026-11-30) — V5.2: Reactoonz 2 rules, house reserve removed (branch only)
+**Owner request:** "the same rules as Reactoonz 2; forget the other rules and the ones I gave you" → the 94 % target and the session-balance house reserve (sessions 4b–4d) are dropped. Rounds are independent again; reference RTP 96.20 %, max win 5 083x.
+**Sources checked (secondary, 2026-11-30):** bigwinboard.com, askgamblers.com, reactoonz-2.com reviews; paytable stays the Austrian published table (evi.gv.at, 2025-02-20).
+**Rule changes in `engine/engine.js`:**
+- Fluctometer threshold 4 → **11** charges; each winning cluster of the fluctuating symbol now **leaves an Electric Wild** (position: random regular cell after the refill — interpretation).
+- Quantumeter **cumulative** within the round (no reset after Energoons); each level released once; a jump releases levels 1 and 2 in order; 110+ releases only the Gargantoon (interpretation).
+- Level 4: **x2 on every later win of the round**, one x2 per cluster (was: only wins with a Gargantoon piece).
+- House reserve removed (`createGovernor` & co., `tests/governor.test.js`, `sim/run-governor.js`, `sim/explore-governor/`); the lh4 calibration is reverted to the V5.0 symbol weights.
+**Calibration (non-paytable):** only `pUnchargedAfterCascade` changed, 0.35 → **0.745**, tuned on seeds 5151 (1M rounds per value) and 6161 (4M per value: 0.75 → 96.71 %, 0.76 → 97.91 %).
+**Independent validation (new seeds, 4 000 000 rounds each, `sim/run-sim.js`):**
+| seed | RTP | 95 % CI | per-round SD | hit rate | max win |
+|---|---|---|---|---|---|
+| 20261130 | 96.216 % | 95.038–97.394 % | 12.02 | 48.88 % | 1 411.9x |
+| 20261201 | 95.133 % | 93.971–96.296 % | 11.86 | 48.83 % | 1 229.3x |
+| combined 8M | **95.67 %** | **94.84–96.50 %** | ≈ 11.9 | 48.86 % | 1 411.9x |
+96.20 % lies inside both intervals and the combined one. Wins ≥ 500x: 613 and 529 rounds; cap 5 083x never hit. Per round: Fluctometer awards 0.089, Quantumeter L1 2.0 % / L2 0.66 % / L3 0.58 % / L4 0.48 %, Gargantoon 1.06 %, pair explosions 0.127.
+**HTML (`index.html`):** plain `playRoundTrace` again, info texts with the Reactoonz 2 rules and measured RTP, bets 0.20–100 (default 0.20), version labels V5.2, engine cache `?v=54`.
+**Godot (`Reactor-Rush-Godot/`):** `rr_bridge.js` without reserve (tracks wagered/paid), bets 0.20–100, info screen with the Reactoonz 2 rules, label V5.2, head_include regenerated.
+**Tests:** engine 23/23 (Quantumeter, overcharge and invariant tests updated to the new rules; new Fluctometer test); UI 39/39 (reserve check removed).
+**Open:** volatility below the original (max 1 412x vs 5 083x); hit rate and symbol weights are not published; Safari/iPhone/audio not checked; nothing merged to `main`.

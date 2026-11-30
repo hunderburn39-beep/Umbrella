@@ -111,22 +111,26 @@ test('Gargantoon 3x3 hit by a win splits into two 2x2, 2x2 into nine 1x1', () =>
   assert.equal(Array.from(s2.g).filter(v => v === GA).length >= 1, true);
 });
 
-test('overcharge doubles a win that contains a Gargantoon piece', () => {
+test('overcharge doubles a win (here one with a Gargantoon piece)', () => {
   const mk = oc => { const st = grid(withRow(BG, 3, '77g7731'), { pUnchargedAfterCascade: 0 }); st.overcharge = oc; st.g[3 * 7 + 2] = GA; return st; };
   const a = mk(false), b = mk(true);
   T.resolveStep(a, T.findClusters(a)); T.resolveStep(b, T.findClusters(b));
   assert.ok(Math.abs(b.total - 2 * a.total) < 1e-9, `${a.total} vs ${b.total}`);
 });
 
-test('Quantumeter features: L1 four Energoon, L2 a 2x2, L3 Gargantoon, L4 overcharge', () => {
-  for (const [qm, check] of [
-    [55, st => assert.equal(Array.from(st.g).filter(v => v === EN).length, 4)],
-    [85, st => { assert.equal(st.blocks.size, 1); assert.equal([...st.blocks.values()][0].size, 2); }],
-    [110, st => { assert.equal([...st.blocks.values()][0].size, 3); assert.equal(st.overcharge, false); assert.ok(st.qmDisabled && st.flDisabled); }],
-    [135, st => { assert.equal([...st.blocks.values()][0].size, 3); assert.equal(st.overcharge, true); }],
-  ]) {
-    const st = grid(BG); st.qm = qm; assert.ok(T.runQuantumeter(st)); check(st);
-    st.qm = 200; if (st.qmDisabled) assert.equal(T.runQuantumeter(st), false, 'Gargantoon disables the Quantumeter');
+test('Quantumeter (Reactoonz 2): cumulative; L1 four Energoon, L2 a 2x2, L3 Gargantoon, L4 overcharge', () => {
+  // L1 then L2 on the same meter, without reset
+  const st = grid(BG); st.qm = 55; assert.ok(T.runQuantumeter(st));
+  assert.equal(Array.from(st.g).filter(v => v === EN).length, 4); assert.equal(st.qm, 55, 'the meter keeps its charge');
+  assert.equal(T.runQuantumeter(st), false, 'level 1 is released once');
+  st.qm = 85; assert.ok(T.runQuantumeter(st));
+  assert.equal(st.blocks.size, 1); assert.equal([...st.blocks.values()][0].size, 2);
+  // a jump straight to 85 releases level 1 first, then level 2
+  const j = grid(BG); j.qm = 90; assert.ok(T.runQuantumeter(j)); assert.equal(j.qmDone, 1); assert.ok(T.runQuantumeter(j)); assert.equal(j.qmDone, 2);
+  for (const [qm, oc] of [[110, false], [135, true]]) {
+    const g = grid(BG); g.qm = qm; assert.ok(T.runQuantumeter(g));
+    assert.equal([...g.blocks.values()][0].size, 3); assert.equal(g.overcharge, oc); assert.ok(g.qmDisabled && g.flDisabled);
+    g.qm = 200; assert.equal(T.runQuantumeter(g), false, 'Gargantoon disables the Quantumeter');
   }
   const none = grid(BG); none.qm = 54; assert.equal(T.runQuantumeter(none), false);
 });
@@ -163,7 +167,7 @@ test('every settled round satisfies the end-state invariants (20 000 rounds, aud
       assert.equal(T.findClusters(st).length, 0, `unresolved cluster round ${n}`);
       assert.ok(st.steps < c.maxSteps && st.cascades < c.maxCascades, `loop cap hit round ${n}`);
       assert.equal(Array.from(st.g).filter(v => v === EL).length < 2 || st.cascades >= c.maxCascades, true, `pair left round ${n}`);
-      if (!st.qmDisabled) assert.equal(E.levelFor(st.qm, c), 0, `unplayed Quantumeter round ${n}`);
+      if (!st.qmDisabled) assert.ok(E.levelFor(st.qm, c) <= st.qmDone, `unplayed Quantumeter level round ${n}`);
     }
     for (const [id, b] of st.blocks) for (const i of b.cells) { assert.equal(st.bid[i], id); assert.equal(st.g[i], b.kind); }
   }

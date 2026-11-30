@@ -15,7 +15,7 @@ const path = require('node:path');
 const E = require('../engine/engine.js');
 
 const CHUNK = 50000;
-const TARGET = 0.94; // V5.1 target RTP (Free Play only)
+const TARGET = 0.962; // V5.2 target: Reactoonz 2 reference RTP
 
 if (process.argv[2] === '--worker') {
   process.on('message', ({ rounds, seed, cfg }) => {
