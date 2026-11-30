@@ -83,7 +83,7 @@ func set_state(f: int, fm: int, garg: bool) -> void:
 	fl = f
 	fl_max = maxi(1, fm)
 	off = garg
-	txt.text = "DESLIGADO" if garg else "%d / %d" % [mini(f, fl_max), fl_max]
+	txt.text = "OFF" if garg else "%d / %d" % [mini(f, fl_max), fl_max]
 
 
 func set_hits(h: Array) -> void:

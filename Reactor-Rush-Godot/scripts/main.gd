@@ -354,7 +354,7 @@ func _info_bbcode() -> String:
 	s += "[b]Explosão de par[/b]: com 2 ou mais Wilds Elétricos no fim, pares lado a lado limpam todos os símbolos normais; pares afastados limpam os símbolos entre eles.\n\n"
 	s += "Regras do Reactoonz 2, rondas independentes. RTP de referência 96,20%; RTP medido desta implementação 95,09% em 8.000.000 de jogadas (intervalo de 95%: 93,68–96,50%), volatilidade alta. Prémio máximo 5.083× a aposta. Créditos virtuais, sem dinheiro real.\n\n"
 	s += "[b][color=#ffd15c]Tabela de prémios[/color][/b] (múltiplos da aposta; tabela publicada pela lotaria austríaca em 20/02/2025)\n"
-	s += "[table=9][cell] [/cell]"
+	s += "[table=9][cell][b]Peça[/b]   [/cell]"
 	for h in ["5", "6", "7", "8", "9", "10–11", "12–14", "15+"]:
 		s += "[cell][b]%s[/b]   [/cell]" % h
 	for k in 8:
