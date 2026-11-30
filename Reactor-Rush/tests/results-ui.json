@@ -22,32 +22,32 @@
  {
   "test": "Mensagem BIG WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('BIGWIN115,23 CR', 138, 282)"
+  "detail": "('BIGWIN115,10 CR', 138, 282)"
  },
  {
   "test": "Mensagem MEGA WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('MEGAWIN115,29 CR', 139, 282)"
+  "detail": "('MEGAWIN115,09 CR', 139, 282)"
  },
  {
   "test": "Mensagem SUPER WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('SUPERWIN115,55 CR', 149, 282)"
+  "detail": "('SUPERWIN115,28 CR', 149, 282)"
  },
  {
   "test": "Mensagem EPIC WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('EPICWIN115,08 CR', 138, 282)"
+  "detail": "('EPICWIN115,55 CR', 138, 282)"
  },
  {
   "test": "Mensagem QUANTUM WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('QUANTUMWIN115,32 CR', 243, 282)"
+  "detail": "('QUANTUMWIN115,24 CR', 243, 282)"
  },
  {
   "test": "Mensagem MAX WIN sem caixa e dentro da grelha",
   "ok": true,
-  "detail": "('MAXWIN115,65 CR', 138, 282)"
+  "detail": "('MAXWIN115,23 CR', 138, 282)"
  },
  {
   "test": "Mensagem ENERGOON ACTIVATED sem caixa e dentro da grelha",
@@ -82,7 +82,7 @@
  {
   "test": "Repetição determinística semente 555555 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 0.34, 'got': 0.34, 'casc': 6}"
+  "detail": "{'exp': 0.2, 'got': 0.2, 'casc': 5}"
  },
  {
   "test": "Repetição determinística semente 1 (motor = interface)",
@@ -102,7 +102,7 @@
  {
   "test": "Repetição determinística semente 20 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 1.21, 'got': 1.21, 'casc': 11}"
+  "detail": "{'exp': 0.47, 'got': 0.47, 'casc': 7}"
  },
  {
   "test": "Repetição determinística semente 104 (motor = interface)",
@@ -112,7 +112,7 @@
  {
   "test": "Repetição determinística semente 171 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 4.54, 'got': 4.54, 'casc': 21}"
+  "detail": "{'exp': 0.04, 'got': 0.04, 'casc': 2}"
  },
  {
   "test": "Repetição determinística semente 454 (motor = interface)",
@@ -132,7 +132,7 @@
  {
   "test": "Repetição determinística semente 499 (motor = interface)",
   "ok": true,
-  "detail": "{'exp': 8.22, 'got': 8.22, 'casc': 21}"
+  "detail": "{'exp': 0.79, 'got': 0.79, 'casc': 9}"
  },
  {
   "test": "Patamares 10/20/50/100/250/1000",
@@ -157,7 +157,7 @@
  {
   "test": "Saldo válido e finito",
   "ok": true,
-  "detail": "1014.77"
+  "detail": "992.95"
  },
  {
   "test": "Maior long task < 400 ms (Chrome headless)",
@@ -192,6 +192,6 @@
  {
   "test": "Demo Gargantoon não altera saldo e sem erros",
   "ok": true,
-  "detail": "(1014.77, 1014.77, [])"
+  "detail": "(992.95, 992.95, [])"
  }
 ]

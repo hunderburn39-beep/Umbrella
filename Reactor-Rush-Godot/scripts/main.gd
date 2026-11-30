@@ -298,7 +298,7 @@ func _info_bbcode() -> String:
 	s += "[b]Fluctometer[/b]: em cada jogada um símbolo de um olho flutua. Cada prémio com ele deixa um Wild Elétrico e carrega o medidor; com 11 cargas surgem 1 a 3 Wilds Elétricos.\n"
 	s += "[b]Quantumeter[/b] (cumulativo na jogada): 55 — quatro Energoons 1×1; 85 — um Energoon 2×2; 110 — Gargantoon 3×3, que se divide em dois 2×2 e depois em nove 1×1; 135 — Gargantoon e ×2 em todos os prémios. Com o Gargantoon, os medidores desligam-se.\n"
 	s += "[b]Explosão de par[/b]: com 2 ou mais Wilds Elétricos no fim, pares lado a lado limpam todos os símbolos normais; pares afastados limpam os símbolos entre eles.\n\n"
-	s += "Regras do Reactoonz 2, rondas independentes. RTP de referência 96,20%; RTP medido desta implementação 95,67% em 8.000.000 de jogadas (intervalo de 95%: 94,84–96,50%). Prémio máximo 5.083× a aposta. Créditos virtuais, sem dinheiro real.\n\n"
+	s += "Regras do Reactoonz 2, rondas independentes. RTP de referência 96,20%; RTP medido desta implementação 95,09% em 8.000.000 de jogadas (intervalo de 95%: 93,68–96,50%), volatilidade alta. Prémio máximo 5.083× a aposta. Créditos virtuais, sem dinheiro real.\n\n"
 	s += "[center][color=#9fe8ff]Toca em qualquer lado para fechar.[/color][/center]"
 	return s
 

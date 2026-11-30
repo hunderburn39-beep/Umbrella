@@ -37,10 +37,13 @@
     // Symbol weights and wild rates are not published; they are calibrated (see DEVELOPMENT_LOG.md, session 7).
     symbolWeights: [0.35, 0.45, 0.6, 0.9, 1.5, 1.9, 2.3, 2.8],
     startUnchargedCum: [0.05, 0.25, 0.55, 0.80, 1], // P(0..4 uncharged wilds at spin start) [UNVERIFIED rates]
-    pUnchargedAfterCascade: 0.745, // calibrated to RTP 96.20 % (seeds 5151, 6161); sources only say "can appear with any cascade"
+    pUnchargedAfterCascade: 0.138, // calibrated to RTP 96.20 % (seeds 6262, 7373, 8484, 20261202, 20261203); sources only say "can appear with any cascade"
     pFluct: 1,                     // one random one-eyed (low) symbol fluctuates every spin
     fluctThreshold: 11,            // Fluctometer holds 11 charges (reactoonz-2.com, askgamblers)
     fluctWildsMax: 3,              // "up to 3 Electric Wilds"
+    // Refill weights while a Gargantoon is active (unpublished, like a feature reel set): favours the
+    // two-eyed (high) symbols so the return concentrates in Gargantoon rounds — high volatility (session 8).
+    gargSymbolWeights: [4, 2.5, 1.5, 1, 0.6, 0.5, 0.4, 0.3],
     qmLevels: QM_LEVELS,
     maxSteps: 400,
     maxCascades: 200,
@@ -129,7 +132,11 @@
 
   const sumW = cfg => cfg.symbolWeights.reduce((a, b) => a + b, 0);
   function randSymbol(st) {
-    const w = st.cfg.symbolWeights, tot = st._sumW || (st._sumW = sumW(st.cfg));
+    // While a Gargantoon is active (meters off) the refill may use its own symbol weights
+    // (cfg.gargSymbolWeights) — an internal, unpublished parameter, like a feature reel set.
+    const gw = st.qmDisabled && st.cfg.gargSymbolWeights;
+    const w = gw || st.cfg.symbolWeights;
+    const tot = gw ? (st._sumGW || (st._sumGW = gw.reduce((a, b) => a + b, 0))) : (st._sumW || (st._sumW = sumW(st.cfg)));
     let x = st.rng.next() * tot;
     for (let i = 0; i < TYPES; i++) { x -= w[i]; if (x < 0) return i; }
     return TYPES - 1;

@@ -13,8 +13,8 @@ Legend: **S** = stated by a source · **I** = interpretation of a source · **O*
 | Clusters | orthogonal groups of one symbol, minimum 5 | I (slotcatalog says 5, casinos.com says 3 — conflict) |
 | Wild sharing | each wild is claimed by at most one paid cluster; types served best to worst | O |
 | Paytable | 8 symbols x cluster sizes 5..15+ (`PAYTABLE`) | S (Austrian published rules, 2025-02-20) |
-| Symbol weights | skewed toward low symbols | **O** |
-| Uncharged Wild | 0–4 at spin start, 74.5 % chance of one more after each cascade (calibrated to RTP 96.20 %); blocks clusters; a winning cluster touching it makes it Electric | S (behaviour) / O (rates) |
+| Symbol weights | skewed toward low symbols; while a Gargantoon is active the refill favours high symbols (`gargSymbolWeights`) | **O** |
+| Uncharged Wild | 0–4 at spin start, 13.8 % chance of one more after each cascade (calibrated to RTP 96.20 %); blocks clusters; a winning cluster touching it makes it Electric | S (behaviour) / O (rates) |
 | Fluctometer | one one-eyed (low) symbol type fluctuates every spin; each winning cluster of it leaves one Electric Wild in a refilled position; each fluctuating symbol removed charges it; 11 charges = 1..3 Electric Wilds; off once a Gargantoon appears | S (11 charges, 1–3 wilds, wild per win, off with Gargantoon) / I (charge per symbol, wild position) |
 | Electric Wild | substitutes; when part of a win it zaps one random symbol type on the grid (all instances vanish, unpaid) and is consumed | I (sources say "destroys all instances of the symbol it zaps") |
 | Quantumeter | +1 per symbol removed by a zap or by a pair explosion; cumulative within the round (keeps charging after Energoons), resets at the next spin; levels at 55 / 85 / 110 / 135, each released once | S (levels, charging, keeps charging) / I (levels 1 and 2 released in order on a jump; 110+ releases only the Gargantoon) |
@@ -30,7 +30,7 @@ Legend: **S** = stated by a source · **I** = interpretation of a source · **O*
 | RTP reference | 96.20 % | S (one source says operators often run 94.2 %) |
 
 ## Known deviations from the reference, measured (V5.2, 8M rounds)
-* RTP 95.67 % (95 % CI 94.84–96.50 %) vs reference 96.20 %. Highest win 1 411.9x in 8M rounds vs reference max 5 083x: volatility is lower than the original.
+* V5.3: RTP 95.09 % (95 % CI 93.68–96.50 %) vs reference 96.20 %; per-round SD 20.3; highest win 3 011.5x in 8M rounds (cap 5 083x not reached). Gargantoon-phase refill weights (`gargSymbolWeights`, own parameter) concentrate the return in Gargantoon rounds.
 
 ## Older notes (V5.0)
 * **Volatility is far lower.** Highest win in 6M validated rounds was ~278 x bet; the reference max is 5083 x.
